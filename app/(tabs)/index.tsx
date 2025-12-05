@@ -1,31 +1,60 @@
-import { StyleSheet } from 'react-native';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Text, ActivityIndicator } from 'react-native-paper';
+import { useAuth } from '@/context/AuthContext';
+import AdminDashboard from '@/components/dashboards/AdminDashboard';
+import TeacherDashboard from '@/components/dashboards/TeacherDashboard';
+import StudentDashboard from '@/components/dashboards/StudentDashboard';
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+export default function HomeScreen() {
+  const { user, isLoading } = useAuth();
 
-export default function TabOneScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
-    </View>
-  );
+  if (isLoading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  if (!user) {
+     // Optional: Should be handled by AuthContext redirect, but safe fallback
+     return (
+       <View style={styles.centered}>
+         <Text>Not Authenticated</Text>
+       </View>
+     );
+  }
+
+  switch (user.role) {
+    case 'ADMIN':
+      return <AdminDashboard />;
+    case 'PRINCIPAL':
+      return <AdminDashboard />; // Principal sees Admin view for now
+    case 'TEACHER':
+      return <TeacherDashboard />;
+    case 'STUDENT':
+      return <StudentDashboard />;
+    case 'PARENT':
+      // Fallback for parent or others if not implemented yet
+      return (
+        <View style={styles.centered}>
+          <Text>Parent Dashboard Coming Soon</Text>
+        </View>
+      );
+    default:
+      return (
+        <View style={styles.centered}>
+          <Text>Unknown Role: {user.role}</Text>
+        </View>
+      );
+  }
 }
 
 const styles = StyleSheet.create({
-  container: {
+  centered: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
+    alignItems: 'center',
   },
 });
