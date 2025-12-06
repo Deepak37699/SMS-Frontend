@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Card, Text, Button, Avatar, Title, Paragraph } from 'react-native-paper';
+import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
+  const router = useRouter();
 
   return (
     <ScrollView style={styles.container}>
@@ -21,13 +23,13 @@ export default function TeacherDashboard() {
       </Card>
 
       <View style={styles.actionContainer}>
-        <Button mode="contained" onPress={() => {}} style={styles.button} icon="check">
+        <Button mode="contained" onPress={() => router.push('/teacher/attendance')} style={styles.button} icon="check">
           Take Attendance
         </Button>
-        <Button mode="contained" onPress={() => {}} style={styles.button} icon="book">
+        <Button mode="contained" onPress={() => router.push('/teacher/assignments')} style={styles.button} icon="book">
           Assignments
         </Button>
-        <Button mode="contained" onPress={() => {}} style={styles.button} icon="account-group">
+        <Button mode="contained" onPress={() => router.push('/teacher/students')} style={styles.button} icon="account-group">
           My Students
         </Button>
       </View>

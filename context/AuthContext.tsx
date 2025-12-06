@@ -7,7 +7,7 @@ import { useRouter, useSegments } from 'expo-router';
 interface AuthContextType {
   user: any;
   isLoading: boolean;
-  signIn: (email, password) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (isLoading) return;
 
-    const inAuthGroup = segments[0] === '(auth)' || segments[0] === 'landing';
+    const inAuthGroup = (segments[0] as string) === '(auth)' || segments[0] === 'landing' || segments[0] === 'login';
 
     if (!user && !inAuthGroup) {
       // Redirect to landing if not authenticated
@@ -57,7 +57,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user, segments, isLoading]);
 
-  const signIn = async (email, password) => {
+  const signIn = async (email: string, password: string) => {
       const data = await apiLogin(email, password);
       // After login, fetch profile to set user
       const userData = await getProfile();

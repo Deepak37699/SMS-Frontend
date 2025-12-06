@@ -1,31 +1,42 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Image, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { TextInput, Button, Text, HelperText, useTheme } from 'react-native-paper';
-import { useAuth } from '../context/AuthContext';
-import { Link } from 'expo-router';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import React, { useState, useRef } from 'react';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, SafeAreaView, Dimensions } from 'react-native';
+import { Button, Text, useTheme, IconButton, Surface } from 'react-native-paper';
+import { useRouter } from 'expo-router';
+import SchoolSearch from '@/components/landing/SchoolSearch';
+import NavBar from '@/components/landing/NavBar';
+import { School } from '@/services/school';
 
 export default function LandingScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const { signIn } = useAuth();
-  const colorScheme = useColorScheme();
+  const [showSearch, setShowSearch] = useState(false);
+  
   const theme = useTheme();
+  const router = useRouter();
+  
+  // Refs for scrolling
+  const scrollViewRef = useRef<ScrollView>(null);
+  
+  const [sectionLayouts, setSectionLayouts] = useState({
+      home: 0,
+      about: 0,
+      contact: 0,
+  });
 
-  const handleLogin = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      await signIn(email, password);
-    } catch (e) {
-      setError('Login failed. Please check your credentials.');
-      console.log(e);
-    } finally {
-      setLoading(false);
-    }
+  const handleSchoolSelect = (school: School) => {
+      setShowSearch(false);
+      // Redirect to login with school context
+      router.push({ pathname: '/login', params: { slug: school.slug } });
+  };
+
+  const scrollToSection = (section: 'home' | 'about' | 'contact' | 'login') => {
+      // Login is now a separate page handled by NavBar, but keeping type safely for now
+      if (section !== 'login' && scrollViewRef.current) {
+          scrollViewRef.current.scrollTo({ y: sectionLayouts[section], animated: true });
+      }
+  };
+
+  const onLayout = (event: any, section: 'home' | 'about' | 'contact') => {
+      const layout = event.nativeEvent.layout;
+      setSectionLayouts(prev => ({ ...prev, [section]: layout.y }));
   };
 
   return (
@@ -33,56 +44,94 @@ export default function LandingScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.heroSection}>
-            {/* Placeholder for a logo or school image */}
-            <View style={styles.logoPlaceholder}>
-                <Text style={styles.logoText}>KA</Text>
+        <SafeAreaView style={{backgroundColor: 'white'}}>
+             <NavBar onScrollToSection={scrollToSection} />
+        </SafeAreaView>
+
+        <Modal visible={showSearch} animationType="slide" presentationStyle="pageSheet">
+            <SafeAreaView style={{flex: 1}}>
+                <SchoolSearch 
+                    onSelectSchool={handleSchoolSelect} 
+                    onCancel={() => setShowSearch(false)} 
+                />
+            </SafeAreaView>
+        </Modal>
+
+      <ScrollView 
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[0]} 
+      >
+        {/* Home / Hero Section */}
+        <View 
+            style={styles.section} 
+            onLayout={(event) => onLayout(event, 'home')}
+        >
+            <View style={styles.heroSection}>
+                <View style={styles.logoPlaceholder}>
+                    <Text style={styles.logoText}>KA</Text>
+                </View>
+                <Text style={styles.schoolName}>Knowledge Academy</Text>
+                <Text style={styles.tagline}>Excellence in Education Management</Text>
+                
+                <Button 
+                    mode="outlined" 
+                    onPress={() => setShowSearch(true)} 
+                    icon="magnify"
+                    style={styles.findSchoolBtn}
+                >
+                    Find Your School Portal
+                </Button>
             </View>
-            <Text style={styles.schoolName}>Knowledge Academy</Text>
-            <Text style={styles.tagline}>Excellence in Education Management</Text>
         </View>
 
-        <View style={styles.loginCard}>
-            <Text variant="titleLarge" style={styles.loginTitle}>Welcome Back</Text>
-            <Text style={styles.loginSubtitle}>Sign in to your dashboard</Text>
+        {/* About Us Section */}
+        <View 
+            style={[styles.section, styles.infoSection]} 
+            onLayout={(event) => onLayout(event, 'about')}
+        >
+            <Text style={styles.sectionTitle}>About Us</Text>
+            <Text style={styles.sectionText}>
+                Knowledge Academy is a premier SaaS solution for modern educational institutions. 
+                We provide a comprehensive platform to manage students, teachers, and administrative tasks seamlessly.
+                Our mission is to empower schools with technology that simplifies management and enhances learning.
+            </Text>
+             <View style={styles.featureRow}>
+                <Surface style={styles.featureCard} elevation={1}>
+                    <IconButton icon="school" size={30} iconColor="#3b82f6" />
+                    <Text style={styles.featureTitle}>School Management</Text>
+                    <Text style={styles.featureDesc}>Complete control over school operations.</Text>
+                </Surface>
+                <Surface style={styles.featureCard} elevation={1}>
+                    <IconButton icon="account-group" size={30} iconColor="#10b981" />
+                    <Text style={styles.featureTitle}>Student Success</Text>
+                    <Text style={styles.featureDesc}>Tools to track and improve student performance.</Text>
+                </Surface>
+            </View>
+        </View>
 
-            <TextInput
-                label="Email Address"
-                value={email}
-                onChangeText={setEmail}
-                mode="outlined"
-                autoCapitalize="none"
-                keyboardType="email-address"
-                style={styles.input}
-                left={<TextInput.Icon icon="email" />}
-            />
-            
-            <TextInput
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
-                mode="outlined"
-                secureTextEntry
-                style={styles.input}
-                left={<TextInput.Icon icon="lock" />}
-            />
-
-            {error ? <HelperText type="error" visible={!!error}>{error}</HelperText> : null}
-
-            <Button 
-                mode="contained" 
-                onPress={handleLogin} 
-                loading={loading} 
-                disabled={loading}
-                style={styles.button}
-                contentStyle={styles.buttonContent}
-            >
-                Sign In
-            </Button>
-            
-            <View style={styles.footerLinks}>
-               <Text style={styles.footerText}>Forgot Password? Contact Administration</Text>
+        {/* Contact Us Section */}
+        <View 
+            style={[styles.section, styles.infoSection, { backgroundColor: '#e2e8f0' }]} 
+            onLayout={(event) => onLayout(event, 'contact')}
+        >
+            <Text style={styles.sectionTitle}>Contact Us</Text>
+            <Text style={styles.sectionText}>
+                Have questions or need support? Reach out to our team.
+            </Text>
+            <View style={styles.contactContainer}>
+                 <View style={styles.contactItem}>
+                    <IconButton icon="email" />
+                    <Text>support@knowledgeacademy.com</Text>
+                 </View>
+                 <View style={styles.contactItem}>
+                    <IconButton icon="phone" />
+                    <Text>+1 (555) 123-4567</Text>
+                 </View>
+                 <View style={styles.contactItem}>
+                    <IconButton icon="map-marker" />
+                    <Text>123 Tech Park, Innovation City</Text>
+                 </View>
             </View>
         </View>
 
@@ -101,12 +150,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
+  },
+  section: {
+      paddingVertical: 60,
+      paddingHorizontal: 20,
+      alignItems: 'center',
+      width: '100%',
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 20,
+    marginTop: 40,
   },
   logoPlaceholder: {
     width: 80,
@@ -139,54 +193,66 @@ const styles = StyleSheet.create({
     color: '#64748b',
     textAlign: 'center',
   },
-  loginCard: {
-    backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 30,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    maxWidth: 500,
-    width: '100%',
-    alignSelf: 'center',
+  findSchoolBtn: {
+      marginTop: 20,
+      borderColor: '#3b82f6',
+      borderWidth: 1.5,
   },
-  loginTitle: {
-    textAlign: 'center',
-    fontWeight: 'bold',
-    fontSize: 24,
-    color: '#1e293b',
-    marginBottom: 8,
+  infoSection: {
+      backgroundColor: 'white',
   },
-  loginSubtitle: {
-    textAlign: 'center',
-    color: '#64748b',
-    marginBottom: 30,
+  sectionTitle: {
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: '#1e293b',
+      marginBottom: 20,
+      textAlign: 'center',
   },
-  input: {
-    marginBottom: 16,
-    backgroundColor: 'white',
+  sectionText: {
+      fontSize: 16,
+      color: '#475569',
+      textAlign: 'center',
+      maxWidth: 800,
+      lineHeight: 24,
+      marginBottom: 40,
   },
-  button: {
-    marginTop: 10,
-    borderRadius: 12,
-    backgroundColor: '#3b82f6',
+  featureRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 20,
   },
-  buttonContent: {
-    paddingVertical: 8,
+  featureCard: {
+      padding: 20,
+      borderRadius: 16,
+      backgroundColor: '#f8fafc',
+      alignItems: 'center',
+      width: 250,
   },
-  footerLinks: {
-    marginTop: 20,
-    alignItems: 'center',
+  featureTitle: {
+      fontWeight: 'bold',
+      marginTop: 10,
+      marginBottom: 5,
   },
-  footerText: {
-      color: '#94a3b8',
-      fontSize: 14,
+  featureDesc: {
+      textAlign: 'center',
+      color: '#64748b',
+      fontSize: 12,
+  },
+  contactContainer: {
+      alignItems: 'flex-start',
+      width: '100%',
+      maxWidth: 400,
+  },
+  contactItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
   },
   footer: {
-    marginTop: 40,
+    paddingVertical: 30,
     alignItems: 'center',
+    backgroundColor: '#0f172a',
   },
   copyright: {
     color: '#94a3b8',
